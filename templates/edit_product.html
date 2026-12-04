@@ -1,0 +1,54 @@
+
+
+{% extends "base.html" %}
+
+{% block title %}Edit Product - SmartStock{% endblock %}
+
+{% block content %}
+
+<h2 class="mb-4">Edit Product</h2>
+
+<div class="content-card">
+    <form method="POST">
+
+        <div class="mb-3">
+            <label class="form-label">Product Name</label>
+            <input type="text" name="product_name"
+                   class="form-control"
+                   value="{{ product.product_name }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">SKU</label>
+            <input type="text" name="sku"
+                   class="form-control"
+                   value="{{ product.sku }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Category</label>
+            <select name="category_id" class="form-select" required>
+                {% for c in categories %}
+                <option value="{{ c.category_id }}"
+                    {% if c.category_id == product.category_id %}selected{% endif %}>
+                    {{ c.category_name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Price</label>
+            <input type="number" name="price" step="0.01" min="0"
+                   class="form-control"
+                   value="{{ product.price }}" required>
+        </div>
+
+        <button class="btn btn-primary">Save Changes</button>
+        <a href="{{ url_for('products') }}"
+           class="btn btn-secondary">Cancel</a>
+
+    </form>
+</div>
+
+{% endblock %}

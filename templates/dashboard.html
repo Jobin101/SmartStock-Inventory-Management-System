@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - SmartStock{% endblock %}
+
+{% block content %}
+
+{% set healthy = (((total_products - low_stock) * 100 / total_products) | round(1)) if total_products else 0 %}
+
+<h1 class="page-title" id="greet">Good morning, Admin!</h1>
+
+<div class="row g-3">
+
+    <!-- LEFT: KPIs + chart -->
+    <div class="col-xl-8">
+
+        <div class="row g-3 mb-3">
+            <div class="col-sm-6 col-md-3">
+                <div class="stat-card">
+                    <i class="bi bi-wallet2 stat-icon"></i>
+                    <h2>₹{{ "%.2f"|format(inventory_value) }}</h2>
+                    <p>Inventory value</p>
+                </div>
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <div class="stat-card">
+                    <i class="bi bi-box-seam stat-icon"></i>
+                    <h2>{{ total_products }}</h2>
+                    <p>Total products</p>
+                </div>
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <div class="stat-card">
+                    <i class="bi bi-stack stat-icon"></i>
+                    <h2>{{ total_stock }}</h2>
+                    <p>Total stock units</p>
+                </div>
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <div class="stat-card {{ 'warn' if low_stock }}">
+                    <i class="bi bi-exclamation-triangle stat-icon"></i>
+                    <h2>{{ low_stock }}</h2>
+                    <p>Low stock products</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-2">
+                <div>
+                    <h5>Stock by Category</h5>
+                    <p class="sub">Available units across all categories</p>
+                </div>
+                <div class="d-flex align-items-center gap-4">
+                    <div>
+                        <div class="big-label">In stock</div>
+                        <span class="big-num">{{ total_stock }}</span>
+                        <span class="tag ok">{{ total_products }} products</span>
+                    </div>
+                    <div>
+                        <div class="big-label">Low stock</div>
+                        <span class="big-num">{{ low_stock }}</span>
+                        {% if low_stock %}<span class="tag bad">Reorder</span>{% else %}<span class="tag ok">All good</span>{% endif %}
+                    </div>
+                    <a class="round-btn sm" href="{{ url_for('categories') }}" aria-label="Open categories">
+                        <i class="bi bi-arrow-up-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="chart-box">
+                <canvas id="categoryChart"
+                        data-labels='{{ category_data | map(attribute="category_name") | list | tojson }}'
+                        data-values='{{ category_data | map(attribute="total_quantity") | list | tojson }}'></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- RIGHT: status + gauge -->
+    <div class="col-xl-4">
+
+        <div class="glass-card mb-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h5 class="card-title">Stock status</h5>
+                    <p class="sub">{{ 'Needs attention' if low_stock else 'All items healthy' }}</p>
+                </div>
+                <a class="round-btn sm" href="{{ url_for('stock') }}" aria-label="Open stock management">
+                    <i class="bi bi-arrow-up-right"></i>
+                </a>
+            </div>
+
+            <div class="stripe-progress" role="progressbar" aria-valuenow="{{ healthy }}" aria-valuemin="0" aria-valuemax="100">
+                <span style="width: {{ healthy }}%"></span>
+            </div>
+
+            <h6 class="mb-1">Items to reorder</h6>
+            <p class="sub mb-3">{{ low_stock }} of {{ total_products }} products are at or below reorder level</p>
+
+            <a class="btn-white" href="{{ url_for('stock') }}">Manage stock</a>
+        </div>
+
+        <div class="glass-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h5 class="card-title">Stock health</h5>
+                    <p class="sub">Products above reorder level</p>
+                </div>
+                <a class="round-btn sm" href="{{ url_for('reports') }}" aria-label="Open reports">
+                    <i class="bi bi-arrow-up-right"></i>
+                </a>
+            </div>
+
+            <div class="gauge">
+                <svg id="gauge" viewBox="0 0 300 235" role="img" aria-label="Stock health {{ healthy }} percent"></svg>
+                <div class="gauge-center">
+                    <strong id="gaugeNum" data-pct="{{ healthy }}">{{ healthy }}%</strong>
+                    <span>{{ total_products - low_stock }} of {{ total_products }} healthy</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Tables -->
+<div class="row g-4 mt-0">
+
+    <div class="col-lg-5">
+        <div class="content-card">
+            <h5 class="mb-3">Low Stock Alerts</h5>
+
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>SKU</th>
+                            <th>Available</th>
+                            <th>Reorder</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for p in low_stock_products %}
+                        <tr>
+                            <td><strong>{{ p.product_name }}</strong></td>
+                            <td>{{ p.sku }}</td>
+                            <td><span class="badge bg-danger">{{ p.quantity }}</span></td>
+                            <td>{{ p.reorder_level }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center py-4" style="color: var(--mute);">
+                                All products are well stocked.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="content-card">
+            <h5 class="mb-3">Recent Stock Movements</h5>
+
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Movement</th>
+                            <th>Quantity</th>
+                            <th>Date</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for m in recent_movements %}
+                        <tr>
+                            <td><strong>{{ m.product_name }}</strong></td>
+                            <td>
+                                {% if m.movement_type == 'IN' %}
+                                    <span class="badge bg-success">Stock IN</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Stock OUT</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ m.quantity }}</td>
+                            <td>{{ m.movement_date }}</td>
+                            <td>{{ m.remarks or '-' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4" style="color: var(--mute);">
+                                No stock movements yet. Add stock from Stock Management.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Greeting by time of day
+(function () {
+    const h = new Date().getHours();
+    const part = h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
+    document.getElementById('greet').textContent = 'Good ' + part + ', Admin!';
+})();
+
+const canvas = document.getElementById('categoryChart');
+const labels = JSON.parse(canvas.dataset.labels);
+const values = JSON.parse(canvas.dataset.values);
+let chart;
+
+function css(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+// Diagonal-striped fill, like the reference design
+function stripe(bg, line) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 12;
+    const x = c.getContext('2d');
+    x.fillStyle = bg;
+    x.fillRect(0, 0, 12, 12);
+    x.strokeStyle = line;
+    x.lineWidth = 2;
+    x.beginPath();
+    x.moveTo(0, 12); x.lineTo(12, 0);
+    x.moveTo(-3, 3); x.lineTo(3, -3);
+    x.moveTo(9, 15); x.lineTo(15, 9);
+    x.stroke();
+    return canvas.getContext('2d').createPattern(c, 'repeat');
+}
+
+function drawChart() {
+    if (chart) chart.destroy();
+    const dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+    const top = values.indexOf(Math.max(...values));
+    const soft = stripe(dark ? 'rgba(169,156,240,.50)' : 'rgba(124,106,216,.55)',
+                        dark ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.25)');
+    const strong = stripe('#6a58cf', 'rgba(255,255,255,.28)');
+
+    chart = new Chart(canvas, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Available stock',
+                data: values,
+                backgroundColor: values.map((_, i) => i === top ? strong : soft),
+                borderRadius: 16,
+                borderSkipped: false,
+                maxBarThickness: 64
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: css('--tip-bg'),
+                    titleColor: css('--ink'),
+                    bodyColor: css('--ink'),
+                    padding: 12,
+                    cornerRadius: 14,
+                    boxPadding: 4,
+                    usePointStyle: true,
+                    callbacks: { label: (c) => ' ' + c.parsed.y + ' units' }
+                }
+            },
+            scales: {
+                x: { grid: { display: false }, border: { display: false }, ticks: { color: css('--mute') } },
+                y: {
+                    beginAtZero: true,
+                    border: { display: false },
+                    grid: { color: css('--line'), borderDash: [2, 5], drawTicks: false },
+                    ticks: { color: css('--mute'), padding: 10 }
+                }
+            }
+        }
+    });
+}
+
+// Dashed semicircle gauge
+function drawGauge() {
+    const pct = parseFloat(document.getElementById('gaugeNum').dataset.pct) || 0;
+    const svg = document.getElementById('gauge');
+    const N = 30, cx = 150, cy = 150, r1 = 98, r2 = 124;
+    const on = css('--brand'), off = css('--tick-off');
+    let html = '';
+    for (let i = 0; i < N; i++) {
+        const t = i / (N - 1);
+        const a = (-125 + 250 * t) * Math.PI / 180;
+        const x1 = cx + r1 * Math.sin(a), y1 = cy - r1 * Math.cos(a);
+        const x2 = cx + r2 * Math.sin(a), y2 = cy - r2 * Math.cos(a);
+        const filled = t * 100 <= pct;
+        const op = filled ? (0.55 + 0.45 * t) : 1;
+        html += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) +
+                '" y2="' + y2.toFixed(1) + '" stroke="' + (filled ? on : off) +
+                '" stroke-opacity="' + op + '" stroke-width="9" stroke-linecap="round"/>';
+    }
+    svg.innerHTML = html;
+}
+
+drawChart();
+drawGauge();
+window.addEventListener('themechange', () => { drawChart(); drawGauge(); });
+</script>
+{% endblock %}

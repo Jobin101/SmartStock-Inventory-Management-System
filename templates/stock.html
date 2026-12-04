@@ -1,0 +1,146 @@
+
+
+{% extends "base.html" %}
+
+{% block title %}Stock Management - SmartStock{% endblock %}
+
+{% block content %}
+
+<h2 class="mb-4">Stock Management</h2>
+
+<div class="content-card mb-4">
+
+    <h5>Update Stock</h5>
+
+    <form method="POST">
+
+        <div class="row g-3">
+
+            <div class="col-md-4">
+                <label class="form-label">Product</label>
+
+                <select name="product_id" class="form-select" required>
+                    <option value="">Select Product</option>
+
+                    {% for p in products %}
+                    <option value="{{ p.product_id }}">
+                        {{ p.product_name }} (Available: {{ p.quantity }})
+                    </option>
+                    {% endfor %}
+
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Movement Type</label>
+
+                <select name="movement_type" class="form-select" required>
+                    <option value="IN">Stock IN</option>
+                    <option value="OUT">Stock OUT</option>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Quantity</label>
+                <input type="number" name="quantity"
+                       class="form-control" min="1" required>
+            </div>
+
+            <div class="col-md-12">
+                <label class="form-label">Remarks</label>
+                <input type="text" name="remarks"
+                       class="form-control"
+                       placeholder="Example: New purchase or customer sale">
+            </div>
+
+        </div>
+
+        <button class="btn btn-primary mt-3">Update Stock</button>
+
+    </form>
+</div>
+
+<div class="content-card mb-4">
+
+    <h5>Current Stock</h5>
+
+    <div class="table-responsive">
+        <table class="table">
+
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>SKU</th>
+                    <th>Available Stock</th>
+                    <th>Reorder Level</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for p in products %}
+                <tr>
+                    <td>{{ p.product_name }}</td>
+                    <td>{{ p.sku }}</td>
+                    <td>{{ p.quantity }}</td>
+                    <td>{{ p.reorder_level }}</td>
+
+                    <td>
+                        {% if p.quantity <= p.reorder_level %}
+                            <span class="badge bg-danger">Low Stock</span>
+                        {% else %}
+                            <span class="badge bg-success">Available</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5">No products available.</td></tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+</div>
+
+<div class="content-card">
+
+    <h5>Stock Movement History</h5>
+
+    <div class="table-responsive">
+        <table class="table">
+
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Type</th>
+                    <th>Quantity</th>
+                    <th>Date</th>
+                    <th>Remarks</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for m in movements %}
+                <tr>
+                    <td>{{ m.product_name }}</td>
+                    <td>
+                        {% if m.movement_type == 'IN' %}
+                            <span class="badge bg-success">IN</span>
+                        {% else %}
+                            <span class="badge bg-danger">OUT</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ m.quantity }}</td>
+                    <td>{{ m.movement_date }}</td>
+                    <td>{{ m.remarks or '-' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5">No movements recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+</div>
+
+{% endblock %}
